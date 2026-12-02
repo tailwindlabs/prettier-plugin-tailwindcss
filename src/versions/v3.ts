@@ -67,7 +67,8 @@ export async function loadV3(pkgDir: string | null, jsConfig: string | null): Pr
   tailwindConfig.content = ['no-op']
 
   // Create the context
-  let context: LegacyTailwindContext = createContext(resolveConfig(tailwindConfig))
+  let resolvedConfig = resolveConfig(tailwindConfig)
+  let context: LegacyTailwindContext = createContext(resolvedConfig)
 
   // Polyfill for older Tailwind CSS versions
   function getClassOrderPolyfill(classes: string[]): [string, bigint | null][] {
@@ -102,8 +103,19 @@ export async function loadV3(pkgDir: string | null, jsConfig: string | null): Pr
 
   context.getClassOrder ??= getClassOrderPolyfill
 
+  // Tailwind CSS v3 remembers every unit used by an arbitrary `min-*` or `max-*`
+  // variant for the lifetime of a context, and rejects those variants once it
+  // has seen more than one unit. Sort such class lists in a fresh context so
+  // their order doesn't depend on which class lists were sorted before.
+  let arbitraryMinMaxVariant = /(?:^|:)(?:min|max)-\[/
+
   return {
     getClassOrder: (classList: string[]) => {
+      if (classList.some((className) => arbitraryMinMaxVariant.test(className))) {
+        let isolated: LegacyTailwindContext = createContext(resolvedConfig)
+        if (isolated.getClassOrder) return isolated.getClassOrder(classList)
+      }
+
       return context.getClassOrder
         ? context.getClassOrder(classList)
         : getClassOrderPolyfill(classList)

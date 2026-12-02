@@ -20,6 +20,19 @@ describe('createSorter', () => {
       expect(sorted).toBe('bg-red-500 sm:bg-tomato')
     })
 
+    test('sorts arbitrary min/max variants the same regardless of earlier calls (v3)', async () => {
+      let fixtureDir = path.resolve(__dirname, 'fixtures/basic')
+      let sorter = await createSorter({
+        base: fixtureDir,
+        configPath: './tailwind.config.js',
+      })
+
+      // The default screens use `px`, so Tailwind CSS v3 rejects `min-[50rem]`.
+      // That must not change how later class lists are sorted.
+      expect(sorter.sortClassAttributes(['min-[50rem]:flex p-4'])).toEqual(['min-[50rem]:flex p-4'])
+      expect(sorter.sortClassAttributes(['min-[900px]:flex p-4'])).toEqual(['p-4 min-[900px]:flex'])
+    })
+
     test('sorts with base + absolute configPath', async () => {
       let fixtureDir = path.resolve(__dirname, 'fixtures/basic')
       let configPath = path.join(fixtureDir, 'tailwind.config.js')

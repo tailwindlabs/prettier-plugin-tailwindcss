@@ -106,7 +106,8 @@ let pathToApiMap = expiringMap<string | null, Promise<UnifiedApi>>(10_000)
  */
 export async function getTailwindConfig(options: TailwindConfigOptions): Promise<UnifiedApi> {
   let base = options.base ?? process.cwd()
-  let inputDir = options.filepath ? path.dirname(options.filepath) : base
+  let filepath = resolveIfRelative(base, options.filepath)
+  let inputDir = filepath ? path.dirname(filepath) : base
 
   let configPath = resolveIfRelative(base, options.configPath)
   let stylesheetPath = resolveIfRelative(base, options.stylesheetPath)

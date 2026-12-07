@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Use the project's own Tailwind CSS when `filepath` is relative, instead of falling back to the bundled copy ([#488](https://github.com/tailwindlabs/prettier-plugin-tailwindcss/pull/488))
 - Restore class sorting in Astro templates when using `prettier-plugin-astro` v1 ([#473](https://github.com/tailwindlabs/prettier-plugin-tailwindcss/pull/473))
 
 ## [0.8.1] - 2026-07-15

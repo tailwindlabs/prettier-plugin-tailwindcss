@@ -35,6 +35,19 @@ describe('other', () => {
     expect(result).toEqual('<div class="group peer unknown-class container p-0"></div>')
   })
 
+  test('a relative filepath is resolved against the working directory', async ({ expect }) => {
+    // `tailwindcss-v3` is installed in this repo. If it is not found from the file's directory,
+    // the bundled v4 is used, which sorts parasite utilities differently.
+    for (let filepath of ['index.html', 'tests/index.html']) {
+      let result = await format('<div class="group peer unknown-class p-0 container"></div>', {
+        filepath,
+        tailwindPackageName: 'tailwindcss-v3',
+      })
+
+      expect(result).toEqual('<div class="unknown-class group peer container p-0"></div>')
+    }
+  })
+
   test('parasite utilities (no install == v4)', async ({ expect }) => {
     let result = await format('<div class="group peer unknown-class p-0 container"></div>')
 

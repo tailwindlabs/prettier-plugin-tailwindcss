@@ -45,7 +45,9 @@ async function resolvePrettierConfigDir(
 
 export async function getTailwindConfig(options: ParserOptions): Promise<UnifiedApi> {
   let cwd = process.cwd()
-  let inputDir = options.filepath ? path.dirname(options.filepath) : cwd
+  // Prettier takes a relative `filepath` to be relative to the working directory
+  let filepath = options.filepath ? path.resolve(cwd, options.filepath) : options.filepath
+  let inputDir = filepath ? path.dirname(filepath) : cwd
 
   // Only resolve prettier config dir if we need it for relative path resolution
   let needsPrettierConfig =
@@ -55,7 +57,7 @@ export async function getTailwindConfig(options: ParserOptions): Promise<Unified
 
   let configDir: string
   if (needsPrettierConfig) {
-    configDir = await resolvePrettierConfigDir(options.filepath, inputDir)
+    configDir = await resolvePrettierConfigDir(filepath, inputDir)
   } else {
     configDir = cwd
   }
@@ -86,7 +88,7 @@ export async function getTailwindConfig(options: ParserOptions): Promise<Unified
 
   return getTailwindConfigFromLib({
     base: configDir,
-    filepath: options.filepath,
+    filepath,
     configPath,
     stylesheetPath,
     packageName: options.tailwindPackageName,

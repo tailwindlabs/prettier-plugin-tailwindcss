@@ -184,5 +184,17 @@ describe('createSorter', () => {
       let [sorted] = sorter.sortClassAttributes(['sm:bg-tomato bg-red-500'])
       expect(sorted).toBe('bg-red-500 sm:bg-tomato')
     })
+
+    test('resolves a relative filepath against base', async () => {
+      // package-2 installs Tailwind CSS v3 with a custom `tomato` color, which the bundled
+      // Tailwind CSS would not know.
+      let sorter = await createSorter({
+        base: path.resolve(__dirname, 'fixtures/monorepo'),
+        filepath: 'package-2/index.html',
+      })
+
+      let [sorted] = sorter.sortClassAttributes(['sm:bg-tomato bg-red-500'])
+      expect(sorted).toBe('bg-red-500 sm:bg-tomato')
+    })
   })
 })

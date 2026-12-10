@@ -63,6 +63,22 @@ let tests: PluginTest[] = [
     },
   },
   {
+    plugins: ['prettier-plugin-organize-attributes', '@trivago/prettier-plugin-sort-imports'],
+    options: {
+      importOrder: ['^@one/(.*)$', '^@two/(.*)$', '^[./]'],
+      attributeGroups: ['^id$', '^class$', '$DEFAULT'],
+      filepath: 'test.vue',
+    },
+    tests: {
+      vue: [
+        [
+          `<script setup>\nimport './three'\nimport '@one/file'\n</script>\n\n<template><div title="x" class="sm:p-0 p-0" id="x"></div></template>`,
+          `<script setup>\nimport '@one/file'\nimport './three'\n</script>\n\n<template><div id="x" class="p-0 sm:p-0" title="x"></div></template>`,
+        ],
+      ],
+    },
+  },
+  {
     plugins: ['@ianvs/prettier-plugin-sort-imports'],
     options: {
       importOrder: ['^@tailwindcss/(.*)$', '^@babel/(.*)$', '^[./]'],

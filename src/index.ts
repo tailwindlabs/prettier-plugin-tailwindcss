@@ -710,23 +710,35 @@ function transformCss(ast: any, env: TransformerEnv) {
     }
 
     if (node.type === 'css-atrule' && node.name === 'apply') {
+      if (typeof node.params !== 'string') return
+
       let isImportant = /\s+(?:!important|#{(['"]*)!important\1})\s*$/.test(node.params)
 
       let classList = node.params
 
       let prefix = ''
       let suffix = ''
+      let isLessEscapedString = false
 
       if (classList.startsWith('~"') && classList.endsWith('"')) {
         prefix = '~"'
         suffix = '"'
         classList = classList.slice(2, -1)
         isImportant = false
+        isLessEscapedString = true
       } else if (classList.startsWith("~'") && classList.endsWith("'")) {
         prefix = "~'"
         suffix = "'"
         classList = classList.slice(2, -1)
         isImportant = false
+        isLessEscapedString = true
+      }
+
+      let allowLineComments =
+        (env.options.parser === 'scss' || env.options.parser === 'less') && !isLessEscapedString
+
+      if (hasCssComment(classList, allowLineComments)) {
+        return
       }
 
       classList = sortClasses(classList, {
@@ -741,6 +753,84 @@ function transformCss(ast: any, env: TransformerEnv) {
       node.params = `${prefix}${classList}${suffix}`
     }
   })
+}
+
+function hasCssComment(input: string, allowLineComments: boolean): boolean {
+  let i = 0
+  let len = input.length
+
+  while (i < len) {
+    let ch = input[i]
+
+    // Backslash escape: skip the escaped character
+    if (ch === '\\') {
+      i += 2
+      continue
+    }
+
+    // Quoted string: skip until matching unescaped quote
+    if (ch === '"' || ch === "'") {
+      let quote = ch
+      i++
+      while (i < len) {
+        if (input[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (input[i] === quote) {
+          i++
+          break
+        }
+        i++
+      }
+      continue
+    }
+
+    // Unquoted `url(...)`: CSS `<url-token>` cannot contain comments
+    if (
+      (ch === 'u' || ch === 'U') &&
+      (i === 0 || !/[a-zA-Z0-9_-]/.test(input[i - 1])) &&
+      input.slice(i, i + 4).toLowerCase() === 'url('
+    ) {
+      i += 4
+      while (i < len && /[\t\r\f\n ]/.test(input[i])) {
+        i++
+      }
+      // If it's a quoted `url("...")` or starts with a comment like `url(/* ... */ "...")`,
+      // let the main loop process the string or comment.
+      if (
+        i < len &&
+        input[i] !== '"' &&
+        input[i] !== "'" &&
+        !(input[i] === '/' && input[i + 1] === '*')
+      ) {
+        while (i < len) {
+          if (input[i] === '\\') {
+            i += 2
+            continue
+          }
+          if (input[i] === ')' || /[\t\r\f\n ]/.test(input[i])) {
+            if (input[i] === ')') i++
+            break
+          }
+          i++
+        }
+      }
+      continue
+    }
+
+    if (ch === '/' && input[i + 1] === '*') {
+      return true
+    }
+
+    if (allowLineComments && ch === '/' && input[i + 1] === '/') {
+      return true
+    }
+
+    i++
+  }
+
+  return false
 }
 
 function transformAstro(ast: any, env: TransformerEnv) {

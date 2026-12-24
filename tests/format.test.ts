@@ -348,3 +348,111 @@ describe('escape sequences in JS string literals', () => {
     expect(result).toEqual(expected)
   })
 })
+
+describe('comments in @apply', () => {
+  test('css: leaves @apply with block comment unsorted so comment words do not become classes', async ({
+    expect,
+  }) => {
+    let input = `.menu {\n  @apply p-4 /* hidden on mobile */ md:block;\n}`
+    let result = await format(input, { parser: 'css' })
+
+    expect(result).toEqual(input)
+  })
+
+  test('css: leaves @apply with multiline block comment unsorted', async ({ expect }) => {
+    let input = `.menu {\n  @apply p-4 /* hidden\n  on mobile */ flex;\n}`
+    let result = await format(input, { parser: 'css' })
+
+    expect(result).toEqual(input)
+  })
+
+  test('css: leaves @apply with trailing comment after !important unsorted', async ({ expect }) => {
+    let input = `.menu {\n  @apply p-4 flex !important /* override */;\n}`
+    let result = await format(input, { parser: 'css' })
+
+    expect(result).toEqual(input)
+  })
+
+  test('scss: leaves @apply with line comment unsorted so trailing classes stay uncommented', async ({
+    expect,
+  }) => {
+    let input = `.button {\n  @apply p-4 flex // layout\n    text-white;\n}`
+    let result = await format(input, { parser: 'scss' })
+
+    expect(result).toEqual(input)
+  })
+
+  test('scss: leaves @apply with unspaced line comment unsorted', async ({ expect }) => {
+    let input = `.button {\n  @apply p-4 flex//layout\n    text-white;\n}`
+    let result = await format(input, { parser: 'scss' })
+
+    expect(result).toEqual(input)
+  })
+
+  test('less: leaves @apply with line comment unsorted', async ({ expect }) => {
+    let input = `.button {\n  @apply p-4 flex // layout\n    text-white;\n}`
+    let result = await format(input, { parser: 'less' })
+
+    expect(result).toEqual(input)
+  })
+
+  test('less: leaves escaped string @apply containing block comment unsorted', async ({
+    expect,
+  }) => {
+    let input = `.menu {\n  @apply ~'p-4 /* hidden on mobile */ flex';\n}`
+    let result = await format(input, { parser: 'less' })
+
+    expect(result).toEqual(input)
+  })
+
+  test('embedded styles: preserves comments in @apply inside HTML and Vue <style>', async ({
+    expect,
+  }) => {
+    let htmlInput = `<style>\n  .menu {\n    @apply p-4 /* hidden on mobile */ md:block;\n  }\n</style>`
+    expect(await format(htmlInput, { parser: 'html' })).toEqual(htmlInput)
+
+    let vueScssInput = `<template><div /></template>\n<style lang="scss">\n.button {\n  @apply p-4 flex // layout\n    text-white;\n}\n</style>`
+    expect(await format(vueScssInput, { parser: 'vue' })).toEqual(vueScssInput)
+  })
+
+  test('still sorts @apply with url(...) containing // in CSS, SCSS, and Less', async ({
+    expect,
+  }) => {
+    let input = `.hero {\n  @apply p-4 bg-[url(https://example.com/a.png)] flex;\n}`
+    let expected = `.hero {\n  @apply flex bg-[url(https://example.com/a.png)] p-4;\n}`
+
+    expect(await format(input, { parser: 'css' })).toEqual(expected)
+    expect(await format(input, { parser: 'scss' })).toEqual(expected)
+    expect(await format(input, { parser: 'less' })).toEqual(expected)
+
+    let protocolRelative = `.hero {\n  @apply p-4 [background:url(//example.com/a.png)] flex;\n}`
+    let protocolRelativeExpected = `.hero {\n  @apply flex p-4 [background:url(//example.com/a.png)];\n}`
+    expect(await format(protocolRelative, { parser: 'scss' })).toEqual(protocolRelativeExpected)
+  })
+
+  test('still sorts @apply with comment-like tokens inside quoted strings', async ({ expect }) => {
+    let blockInString = `.foo {\n  @apply p-4 content-["/*not-a-comment*/"] flex;\n}`
+    let blockInStringExpected = `.foo {\n  @apply flex p-4 content-["/*not-a-comment*/"];\n}`
+
+    expect(await format(blockInString, { parser: 'css' })).toEqual(blockInStringExpected)
+    expect(await format(blockInString, { parser: 'scss' })).toEqual(blockInStringExpected)
+
+    let escapedQuoteInString = `.foo {\n  @apply p-4 content-["a\\"/*still-string*/"] flex;\n}`
+    let escapedQuoteExpected = `.foo {\n  @apply flex p-4 content-["a\\"/*still-string*/"];\n}`
+    expect(await format(escapedQuoteInString, { parser: 'css' })).toEqual(escapedQuoteExpected)
+
+    let lineInString = `.foo {\n  @apply p-4 content-["//not-a-comment"] flex;\n}`
+    let lineInStringExpected = `.foo {\n  @apply flex p-4 content-["//not-a-comment"];\n}`
+    expect(await format(lineInString, { parser: 'scss' })).toEqual(lineInStringExpected)
+    expect(await format(lineInString, { parser: 'less' })).toEqual(lineInStringExpected)
+  })
+
+  test('still sorts Less escaped string @apply with url(...) and no comments', async ({
+    expect,
+  }) => {
+    let input = `.hero {\n  @apply ~'p-4 bg-[url(https://example.com/a.png)] flex';\n}`
+    let expected = `.hero {\n  @apply ~'flex bg-[url(https://example.com/a.png)] p-4';\n}`
+
+    expect(await format(input, { parser: 'less' })).toEqual(expected)
+  })
+})
